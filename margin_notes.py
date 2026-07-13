@@ -8,6 +8,7 @@ def resize_pdf(
     output_pdf_path: str,
     margin_size_mm: float = 25.4,
     vertical_alignment: str = "top",
+    even_odd: bool = False,
 ) -> None:
     reader = PdfReader(input_pdf_path)
     writer = PdfWriter()
@@ -17,12 +18,19 @@ def resize_pdf(
 
     margin_size_pt = margin_size_mm * (72.0 / 25.4)  # convert mm to points
 
-    for page in reader.pages:
+    for i, page in enumerate(reader.pages):
         page_width, page_height = page.mediabox.upper_right
         new_page_width = page_width + margin_size_pt  # add margin
 
         scale = page_width / new_page_width
-        translate_x = 0
+
+        if even_odd:
+            if i % 2 == 0:  # even page
+                translate_x = 0
+            else:  # odd page
+                translate_x = margin_size_pt * scale
+        else:
+            translate_x = 0
 
         if vertical_alignment == "top":
             translate_y = page_height * (1 - scale)
@@ -46,7 +54,7 @@ def resize_pdf(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         prog="Margin Notes",
-        description="Add margin notes to the right side of a PDF file",
+        description="Add margin (for notes) to the right side of a PDF file",
     )
     parser.add_argument("input_pdf", help="Path to the input PDF file")
     parser.add_argument(
@@ -58,10 +66,15 @@ if __name__ == "__main__":
         default="bottom",
         help="Vertical alignment of the content",
     )
+    parser.add_argument(
+        "--even-odd",
+        action="store_true",
+        help="If passed, apply margin to even and odd pages differently for printing/binding double-sided documents",
+    )
     args = parser.parse_args()
 
     input_pdf = args.input_pdf
     output_pdf = input_pdf.rsplit(".", 1)[0] + "-note-margins.pdf"
 
-    resize_pdf(input_pdf, output_pdf, args.margin, args.vertical_alignment)
+    resize_pdf(input_pdf, output_pdf, args.margin, args.vertical_alignment, args.even_odd)
     print(f"Processed {input_pdf} and created {output_pdf}")
