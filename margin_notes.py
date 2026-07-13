@@ -1,3 +1,5 @@
+from progressbar_utils import progress_bar
+
 import argparse
 
 from pypdf import PdfReader, PdfWriter, Transformation
@@ -18,7 +20,7 @@ def resize_pdf(
 
     margin_size_pt = margin_size_mm * (72.0 / 25.4)  # convert mm to points
 
-    for i, page in enumerate(reader.pages):
+    for i, page in enumerate(progress_bar(reader.pages)):
         page_width, page_height = page.mediabox.upper_right
         new_page_width = page_width + margin_size_pt  # add margin
 
